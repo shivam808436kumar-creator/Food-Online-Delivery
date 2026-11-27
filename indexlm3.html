@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thali – Restaurant Discovery and Food Ordering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== 0. Design tokens ===== */
+:root{
+  --leaf:#0E6B4F; --leaf-dark:#0A4D39; --turmeric:#F2B705; --chili:#E4572E;
+  --paper:#F4F8F3; --card:#FFFFFF; --ink:#16241E; --muted:#5A6B63;
+  --radius:1rem; --gap:clamp(.75rem,2.5vw,1.5rem);
+  --font-head:"Bricolage Grotesque",Georgia,serif;
+  --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--font-body);color:var(--ink);background:var(--paper);line-height:1.5}
+h1,h2,h3{font-family:var(--font-head);line-height:1.15;margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--turmeric);outline-offset:2px}
+.wrap{width:min(100% - 2rem,72rem);margin-inline:auto}
+
+/* ===== 1. Header and navigation (Flexbox, mobile-first) ===== */
+.site-header{background:var(--leaf);color:#fff;position:sticky;top:0;z-index:10}
+.header-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding-block:.75rem}
+.logo{font-family:var(--font-head);font-weight:800;font-size:1.6rem;text-decoration:none;display:flex;align-items:center;gap:.4rem}
+.logo span{color:var(--turmeric)}
+.main-nav{order:3;flex:1 1 100%;display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none}
+.main-nav a{flex:0 0 auto;padding:.5rem .9rem;border-radius:2rem;text-decoration:none;font-weight:600}
+.main-nav a:hover,.main-nav a[aria-current]{background:rgba(255,255,255,.18)}
+.header-actions{display:flex;align-items:center;gap:.5rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:0;border-radius:2rem;padding:.6rem 1.1rem;font:600 1rem var(--font-body);cursor:pointer;text-decoration:none}
+.btn-accent{background:var(--turmeric);color:var(--ink)}
+.btn-accent:hover{background:#ffcb2e}
+.btn-ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)}
+.btn-ghost:hover{background:rgba(255,255,255,.15)}
+.btn-dark{background:var(--leaf);color:#fff;width:100%}
+.btn-dark:hover{background:var(--leaf-dark)}
+
+/* ===== Hero with search (Flexbox) ===== */
+.hero{background:var(--leaf);color:#fff;padding-block:1.5rem 2.5rem}
+.hero-inner{display:flex;flex-direction:column;gap:1.25rem}
+.hero h1{font-size:clamp(1.9rem,6vw,3.2rem);font-weight:800;max-width:16ch}
+.hero p{margin:.5rem 0 0;max-width:42ch;color:#d8efe5}
+.search{display:flex;flex-direction:column;gap:.5rem;background:#fff;padding:.5rem;border-radius:1.25rem;flex:1}
+.search input{flex:1;border:0;font:1rem var(--font-body);padding:.7rem .9rem;border-radius:.8rem;min-width:0}
+.search input:focus{outline:2px solid var(--leaf)}
+
+/* ===== Food categories (Flexbox wrap) ===== */
+.section{padding-block:2rem}
+.section-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;margin-bottom:1rem}
+.section-head h2{font-size:clamp(1.4rem,4vw,2rem)}
+.section-head p{margin:0;color:var(--muted)}
+.categories{display:flex;flex-wrap:wrap;gap:.6rem;list-style:none;margin:0;padding:0}
+.categories button{display:flex;align-items:center;gap:.4rem;border:2px solid #cfdcd4;background:#fff;border-radius:2rem;padding:.5rem 1rem;font:600 1rem var(--font-body);cursor:pointer}
+.categories button:hover,.categories button[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+
+/* ===== 2. Restaurant listing (CSS Grid, fluid units) ===== */
+.restaurant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:var(--gap);list-style:none;margin:0;padding:0}
+.card-wrap{container:card / inline-size}   /* each card is its own query container */
+.card{background:var(--card);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;height:100%;box-shadow:0 1px 3px rgba(22,36,30,.12);transition:transform .2s,box-shadow .2s}
+.thumb{background:var(--c);font-size:3.5rem;display:grid;place-items:center;aspect-ratio:16/9}
+.info{display:flex;flex-direction:column;gap:.4rem;padding:1rem;flex:1}
+.info h3{font-size:1.25rem}
+.cuisine{margin:0;color:var(--muted);font-size:.95rem}
+.desc{display:none;margin:0;font-size:.95rem}
+.meta{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:auto 0 .5rem;font-size:.9rem;font-weight:600;padding:0;list-style:none}
+.rating{background:var(--leaf);color:#fff;border-radius:.4rem;padding:0 .45rem}
+.offer{color:var(--chili)}
+@media (hover:hover){
+  .card:hover{transform:translateY(-6px);box-shadow:0 12px 24px rgba(22,36,30,.18)}
+}
+
+/* ===== 3a. Container queries (respond to the card's own width) ===== */
+@container card (min-width:18rem){ .desc{display:block} }
+@container card (min-width:26rem){
+  .card{flex-direction:row}
+  .thumb{aspect-ratio:auto;flex:0 0 38%}
+}
+
+/* ===== Footer ===== */
+.site-footer{background:var(--ink);color:#c9d6cf;padding-block:1.5rem;margin-top:2rem}
+.footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+.vp-badge{background:var(--turmeric);color:var(--ink);font-weight:600;border-radius:.5rem;padding:.25rem .7rem}
+
+/* ===== 3b. Media queries, mobile-first (min-width) ===== */
+@media (min-width:48rem){            /* Tablet 768px+ */
+  .main-nav{order:0;flex:0 1 auto;overflow:visible}
+  .hero-inner{flex-direction:row;align-items:center;justify-content:space-between;gap:2rem}
+  .search{flex-direction:row;flex:0 1 26rem}
+  .btn-dark{width:auto}
+}
+@media (min-width:64rem){            /* Desktop 1024px+ */
+  .header-inner{padding-block:1rem}
+  .hero{padding-block:3rem 4rem}
+  .restaurant-grid{gap:2rem}
+}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="#top"><span aria-hidden="true">🍛</span>Thali<span>.</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="#restaurants" aria-current="page">Restaurants</a>
+      <a href="#categories">Categories</a>
+      <a href="#offers">Offers</a>
+      <a href="#help">Help</a>
+    </nav>
+    <div class="header-actions">
+      <button class="btn btn-ghost" type="button">Sign in</button>
+      <button class="btn btn-accent" type="button">Cart (0)</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <h1>Hungry? Find a kitchen near you.</h1>
+        <p>Browse restaurants in Vijayawada, pick a category and order in minutes.</p>
+      </div>
+      <form class="search" role="search" onsubmit="return false">
+        <label class="sr" for="q" style="position:absolute;left:-999px">Search restaurants or dishes</label>
+        <input id="q" type="search" placeholder="Search restaurant or dish">
+        <button class="btn btn-accent" type="submit">Search</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section wrap" id="categories">
+    <div class="section-head"><h2>What are you craving?</h2></div>
+    <ul class="categories">
+      <li><button aria-pressed="true">🍽️ All</button></li>
+      <li><button aria-pressed="false">🍛 Biryani</button></li>
+      <li><button aria-pressed="false">🥞 Tiffins</button></li>
+      <li><button aria-pressed="false">🍕 Pizza</button></li>
+      <li><button aria-pressed="false">🍔 Burgers</button></li>
+      <li><button aria-pressed="false">🍰 Desserts</button></li>
+    </ul>
+  </section>
+
+  <section class="section wrap" id="restaurants">
+    <div class="section-head">
+      <h2>Restaurants near you</h2>
+      <p>8 open now</p>
+    </div>
+    <ul class="restaurant-grid">
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#FBE3A1">🍛</div><div class="info"><h3>Godavari Spice</h3><p class="cuisine">Andhra meals, Biryani</p><p class="desc">Full banana-leaf meals and spicy Andhra curries cooked fresh every day.</p><ul class="meta"><li class="rating">★ 4.5</li><li>30 min</li><li>₹300 for two</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#CDEBDD">🥞</div><div class="info"><h3>Tiffin Tales</h3><p class="cuisine">Dosa, Idli, Vada</p><p class="desc">Crisp dosas and soft idlis with five kinds of chutney for breakfast.</p><ul class="meta"><li class="rating">★ 4.3</li><li>20 min</li><li>₹150 for two</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#F9C9BB">🍕</div><div class="info"><h3>Slice Junction</h3><p class="cuisine">Pizza, Pasta</p><p class="desc">Wood-fired pizzas with a thin crust and plenty of cheese.</p><ul class="meta"><li class="rating">★ 4.1</li><li>35 min</li><li>₹450 for two</li><li class="offer">20% off</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#FBE3A1">🍔</div><div class="info"><h3>Burger Barn</h3><p class="cuisine">Burgers, Fries</p><p class="desc">Juicy grilled burgers, loaded fries and thick milkshakes.</p><ul class="meta"><li class="rating">★ 4.0</li><li>25 min</li><li>₹250 for two</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#CDEBDD">🍚</div><div class="info"><h3>Dum Biryani House</h3><p class="cuisine">Hyderabadi Biryani</p><p class="desc">Slow-cooked dum biryani served with raita and mirchi ka salan.</p><ul class="meta"><li class="rating">★ 4.6</li><li>40 min</li><li>₹500 for two</li><li class="offer">Free delivery</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#F9C9BB">🍰</div><div class="info"><h3>Sweet Tooth</h3><p class="cuisine">Cakes, Ice cream</p><p class="desc">Fresh cakes, brownies and ice cream sundaes for any time of day.</p><ul class="meta"><li class="rating">★ 4.4</li><li>25 min</li><li>₹200 for two</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#FBE3A1">🌯</div><div class="info"><h3>Wrap Station</h3><p class="cuisine">Rolls, Wraps</p><p class="desc">Paneer and chicken kathi rolls made hot on a griddle.</p><ul class="meta"><li class="rating">★ 4.2</li><li>20 min</li><li>₹220 for two</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+      <li class="card-wrap"><article class="card"><div class="thumb" style="--c:#CDEBDD">🥗</div><div class="info"><h3>Green Bowl</h3><p class="cuisine">Salads, Healthy</p><p class="desc">Fresh salad bowls and fruit juices for a light, healthy meal.</p><ul class="meta"><li class="rating">★ 4.2</li><li>25 min</li><li>₹280 for two</li></ul><button class="btn btn-dark">View menu</button></div></article></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer" id="help">
+  <div class="wrap footer-inner">
+    <p>© 2026 Thali. Lab Experiment 3 – Responsive Layout with Grid and Flexbox.</p>
+    <p>Viewport: <span class="vp-badge" id="vp">–</span></p>
+  </div>
+</footer>
+
+<script>
+/* Shows the current screen width and device class (useful for testing screenshots) */
+const vp=document.getElementById('vp');
+function showVp(){const w=innerWidth;vp.textContent=w+'px – '+(w>=1024?'Desktop':w>=768?'Tablet':'Mobile')}
+addEventListener('resize',showVp);showVp();
+document.querySelectorAll('.categories button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.categories button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');
+}));
+</script>
+</body>
+</html>
